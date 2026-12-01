@@ -4,10 +4,13 @@
 #include <string>
 #include <variant>
 
+#include <types.hpp>
+
 namespace token_mod {
 
     class Token {
         TokenHolder content;
+        types_mod::FileLoc loc;
     };
 
     struct IdentifierToken { std::string val; };
