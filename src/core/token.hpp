@@ -1,0 +1,33 @@
+#pragma once
+
+#include <cstddef>
+#include <string>
+#include <variant>
+
+namespace token_mod {
+
+    class Token {
+        TokenHolder content;
+    };
+
+    struct IdentifierToken { std::string val; };
+    struct PrefixedToken { std::string prefix; std::string val; };
+    struct NumLiteralToken { std::size_t val; };
+    struct StrLiteralToken { std::string val; };
+    struct PunctuatorToken { std::string val; };
+    struct NewLineToken;
+    struct EOFToken;
+    struct UnknownToken;
+
+    using TokenHolder = std::variant<
+        IdentifierToken, 
+        PrefixedToken, 
+        NumLiteralToken, 
+        StrLiteralToken, 
+        PunctuatorToken, 
+        NewLineToken, 
+        EOFToken, 
+        UnknownToken
+    >;
+
+}
