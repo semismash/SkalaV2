@@ -4,14 +4,9 @@
 #include <string>
 #include <variant>
 
-#include <types.hpp>
+#include "types.hpp"
 
 namespace token_mod {
-
-    class Token {
-        TokenHolder content;
-        types_mod::FileLoc loc;
-    };
 
     struct IdentifierToken { std::string val; };
     struct PrefixedToken { std::string prefix; std::string val; };
@@ -32,5 +27,10 @@ namespace token_mod {
         EOFToken, 
         UnknownToken
     >;
+
+    class Token {
+        TokenHolder content;
+        types_mod::FileLoc loc;
+    };
 
 }

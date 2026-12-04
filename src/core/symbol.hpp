@@ -3,7 +3,7 @@
 #include <cstddef>
 #include <vector>
 
-#include <ast.hpp>
+#include "ast.hpp"
 
 namespace symbol_table_mod {
 

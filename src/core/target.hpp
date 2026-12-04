@@ -6,6 +6,8 @@
 #include <vector>
 #include <optional>
 
+#include "token.hpp"
+
 namespace target_mod {
 
     /*
@@ -22,6 +24,12 @@ namespace target_mod {
         - Conditional Expansions (Inst & Pseudo): Range-based relaxation (near/far),
           immediate size bounds, operand type (label vs. literal), optional operands
           (overloading), and register comparisons (e.g., subtraction sequences).
+
+        EACH TERM EXPLAINED (as far how the assembler concerns it, in its ISA-agnostic faction):
+        1) A KEYWORD is a single signifcant alphanumeric token (+optional prefix) which carries special value during assembly
+        2) An INSTRUCTION is a series of tokens in a single line which only expands to ONE SLOT in encoding
+        3) A PSEUDOINSTRUCTION is a series of a tokens in a single line which can expand to ONE OR MORE SLOTS in encoding
+        4) A DIRECTIVE is a single assembler specific keyword which is used by the assembler to perform a certain action
     */
 
     using KeywordID = std::uint16_t;
@@ -34,8 +42,10 @@ namespace target_mod {
         KwGroupID group_id; // what group it belongs to
     };
 
+    using InstructionID = uint16_t;
     struct InstructionSpec { 
-
+        InstructionID id;
+        std::vector<token_mod::Token> fmt;
     };
 
     struct PseudoInstSpec { };
@@ -46,9 +56,9 @@ namespace target_mod {
     struct Target {
         std::string target_name;
         std::vector<KeywordSpec> kw_list;
-        std::vector<InstructionSpec> inst_fmts;
-        std::vector<PseudoInstSpec> ps_fmts;
-        std::vector<DirectiveSpec> dir_fmts;
+        std::vector<InstructionSpec> inst_list;
+        std::vector<PseudoInstSpec> ps_list;
+        std::vector<DirectiveSpec> dir_list;
         MemLayout mem_layout;
     };
 
