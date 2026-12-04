@@ -3,6 +3,8 @@
 #include <cstdint>
 #include <string>
 #include <string_view>
+#include <tuple>
+#include <utility>
 #include <vector>
 #include <optional>
 
@@ -42,13 +44,43 @@ namespace target_mod {
         KwGroupID group_id; // what group it belongs to
     };
 
+    using FieldID = uint16_t;
+
+    // encoding range
+    struct EncRange {
+        std::uint16_t lo;
+        std::uint16_t hi;
+        constexpr std::uint16_t width() const { return (hi - lo) + 1; }
+    }; // encoding bits range <LOW, HIGH>, HIGH must be greater than LOW
+
+    // field encoding
+    struct FieldEnc {
+        FieldID id;                     // field ID
+        std::vector<EncRange> ranges;   // if encoding for a single field is split across multiple ranges
+        bool is_signed;                 // handles signed encoding
+        bool is_pc_relative;            // for labels and shit
+    };
+
+    using TokenFieldMap = std::pair<FieldID, token_mod::Token>; // map tokens to fields
+
+    struct TokenFmt {
+        std::vector<TokenFieldMap> tkn_map;
+        std::vector<FieldEnc> enc_map;
+        uint8_t filler = 0; // filler element, for every unused field bit in an instruction, the next bit of filler will be inserted into that unused bit
+    };
+
     using InstructionID = uint16_t;
     struct InstructionSpec { 
         InstructionID id;
-        std::vector<token_mod::Token> fmt;
+        TokenFmt fmt;
     };
 
-    struct PseudoInstSpec { };
+    using PseudoInstID = uint16_t;
+    struct PseudoInstSpec { 
+        PseudoInstID id;
+
+    };
+
     struct DirectiveSpec { };
     struct MemLayout { };
 
