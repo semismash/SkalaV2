@@ -3,8 +3,7 @@
 #include <cstdint>
 #include <string>
 #include <string_view>
-#include <tuple>
-#include <utility>
+#include <typeindex>
 #include <vector>
 #include <optional>
 
@@ -30,27 +29,19 @@ namespace target_mod {
         EACH TERM EXPLAINED (as far how the assembler concerns it, in its ISA-agnostic faction):
         1) A KEYWORD is a single signifcant alphanumeric token (+optional prefix) which carries special value during assembly
         2) An INSTRUCTION is a series of tokens in a single line which only expands to ONE SLOT in encoding
-        3) A PSEUDOINSTRUCTION is a series of a tokens in a single line which can expand to ONE OR MORE SLOTS in encoding
+        3) A PSEUDOINSTRUCTION is a series of a tokens in a single line which can expand to ONE OR MORE SLOTS in encoding, also supports conditional expansions
         4) A DIRECTIVE is a single assembler specific keyword which is used by the assembler to perform a certain action
     */
 
-    using KeywordID = std::uint16_t;
-    using KwGroupID = std::uint16_t;
-
-    struct KeywordSpec {
-        KeywordID id;   // keyword name
-        std::optional<std::string_view> prefix; // optional prefix (e.g. @na will be prefix="@" and name="na")
-        std::string_view name; // keyword name
-        KwGroupID group_id; // what group it belongs to
-    };
+    // <---------- HELPERS ---------->
 
     using FieldID = uint16_t;
 
     // encoding range
     struct EncRange {
-        std::uint16_t lo;
-        std::uint16_t hi;
-        constexpr std::uint16_t width() const { return (hi - lo) + 1; }
+        uint16_t lo;
+        uint16_t hi;
+        constexpr uint16_t width() const { return (hi - lo) + 1; }
     }; // encoding bits range <LOW, HIGH>, HIGH must be greater than LOW
 
     // field encoding
@@ -61,28 +52,63 @@ namespace target_mod {
         bool is_pc_relative;            // for labels and shit
     };
 
-    using TokenFieldMap = std::pair<FieldID, token_mod::Token>; // map tokens to fields
+    // map tokens to fields
+    struct TokenFieldMap {
+        FieldID id;
+        std::type_index tkn_type;       // checks only the type, not the contents
+    };
 
-    struct TokenFmt {
+    // conditions: compare one field against a constant or another field to dictate expansion, enum gives comparison type
+    enum class ConditionType {
+        Greater,
+        Equal,
+        Lesser
+    };
+    template <typename T> struct CompConst { ConditionType cond_type; FieldID field_1; T value; };
+    struct CompField { ConditionType cond_type; FieldID field_1; FieldID field_2; };
+
+    using ConditionID = uint16_t;
+    struct Condition {
+        ConditionID id;
+        // type for variant of CompConst and CompField, yet to add cuz my dumbass brain can't figure out the implementation
+    };
+
+    // Main Target Field Defs
+    // --------------------------------------------------------------------------------
+
+    // 1) Keywords
+    using KeywordID = uint16_t;
+    using KwGroupID = uint16_t;
+    struct KeywordSpec {
+        KeywordID id;   // keyword name
+        std::optional<std::string_view> prefix; // optional prefix (e.g. @na will be prefix="@" and name="na")
+        std::string_view name; // keyword name
+        KwGroupID group_id; // what group it belongs to
+    };
+
+    // 2) Instructions
+    using InstructionID = uint16_t;
+    struct InstructionSpec { 
+        InstructionID id;
         std::vector<TokenFieldMap> tkn_map;
         std::vector<FieldEnc> enc_map;
         uint8_t filler = 0; // filler element, for every unused field bit in an instruction, the next bit of filler will be inserted into that unused bit
     };
 
-    using InstructionID = uint16_t;
-    struct InstructionSpec { 
-        InstructionID id;
-        TokenFmt fmt;
-    };
-
+    // 3) Pseudo-instructions
     using PseudoInstID = uint16_t;
     struct PseudoInstSpec { 
         PseudoInstID id;
-
+        std::vector<TokenFieldMap> tkn_map;
+        std::vector<Condition> cond_list;
+        // type for list of instruction expansions corresponding to condition, either that or a single default expansio nthat always happens no matter what
     };
 
+    // 4) Directives
     struct DirectiveSpec { };
     struct MemLayout { };
+
+    // --------------------------------------------------------------------------------
 
     // target struct used by rest of the assembler
     struct Target {

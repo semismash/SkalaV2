@@ -18,7 +18,7 @@ namespace token_mod {
     struct UnknownToken;
 
     using TokenHolder = std::variant<
-        IdentifierToken, 
+        IdentifierToken,
         PrefixedToken, 
         NumLiteralToken, 
         StrLiteralToken, 
