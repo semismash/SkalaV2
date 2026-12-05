@@ -45,6 +45,13 @@ namespace target_mod {
     using PseudoInstID = uint16_t;
     using DirectiveID = uint16_t;
 
+    struct Slice { uint8_t lo; uint8_t width; };
+
+    // matching result types
+    struct SymbolReference { std::string name; std::optional<Slice> slice; };
+    using OperandValue = std::variant<types_mod::Num, SymbolReference>;
+    using MatchedFields = std::vector<std::pair<FieldID, OperandValue>>;
+
     // encoding range
     struct EncRange {
         uint16_t lo;
@@ -64,8 +71,6 @@ namespace target_mod {
     };
     struct FixedEnc { EncRange range; uint64_t value; };
     using EncPattern = std::variant<FieldEnc, FixedEnc>;
-
-    struct Slice { uint8_t lo; uint8_t width; };
 
     // map tokens to fields
     struct PatternPunct { std::string punct; };
@@ -97,7 +102,19 @@ namespace target_mod {
     struct PseudoExpansion {
         std::vector<Condition> conditions;      // all must hold for this expansion, expansion will always happen if empty
         std::vector<InstEmit> emitted_insts;
+        std::vector<uint8_t> local_labels_at_end;   // local labels placed after the last emitted instruction
     };
+
+    enum class ByteOrder : uint8_t { LittleEndian, BigEndian };
+    struct MemBlock {
+        std::string name;       // name of mem section
+        uint16_t addr_bits;     // no. of bits one address holds
+        uint64_t default_size;  // default size in number of units (can be overriden by linker)
+        bool is_imem;           // true = imem (has code), false = dmem
+        uint16_t padding;       // pad with zeros until the size is a multiple of 'padding' (prevent partial word loading)
+        ByteOrder byte_order;   // little or big endian
+    };
+    struct SectionBinding { types_mod::SecType section; uint16_t mem_index; };  // mem index is the position of memories in the memblocks list
 
     // Main Target Field Defs
     // --------------------------------------------------------------------------------
@@ -132,9 +149,10 @@ namespace target_mod {
         directive_mod::Directive dir;
     };
 
-    struct MemLayout { 
-        int8_t inst_width;
-        // complete this
+    struct MemLayout {
+        uint16_t inst_width;    // bits per instruction slot
+        std::vector<MemBlock> mem_blocks;
+        std::vector<SectionBinding> sections;
     };
 
     // --------------------------------------------------------------------------------

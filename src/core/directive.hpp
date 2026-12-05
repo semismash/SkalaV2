@@ -4,20 +4,14 @@
 #include <string>
 #include <variant>
 
-namespace directive_mod {
+#include "types.hpp"
 
-    // enums
-    enum class SecType {
-        Text,
-        Data,
-        BSS,
-        ROData,
-    };
+namespace directive_mod {
 
     // list of directive actions
     // SKALA DEFAULTS
     struct DirSection { };  // .section
-    struct DirSecType { SecType sec_type; };    // .text, .data, .bss, .rodata
+    struct DirSecType { types_mod::SecType sec_type; };    // .text, .data, .bss, .rodata
     struct DirEqu { }; // covers both .equ and .set
     struct DirMacro { bool endm; }; // start macro (.macro) = 0, end macro (.endm) = 1
     struct DirInsByte { uint8_t val; uint32_t qty; };   // .byte, .skip/.space, qty is number of values

@@ -13,4 +13,11 @@ namespace types_mod {
         std::size_t col;
     };
 
+    enum class SecType {
+        Text,
+        Data,
+        BSS,
+        ROData,
+    };
+
 }
