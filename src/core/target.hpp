@@ -10,6 +10,7 @@
 
 #include "directive.hpp"
 #include "token.hpp"
+#include "types.hpp"
 
 namespace target_mod {
 
@@ -40,6 +41,9 @@ namespace target_mod {
     using KeywordID = uint16_t;
     using KwGroupID = uint16_t;
     using FieldID = uint16_t;
+    using InstructionID = uint16_t;
+    using PseudoInstID = uint16_t;
+    using DirectiveID = uint16_t;
 
     // encoding range
     struct EncRange {
@@ -48,7 +52,7 @@ namespace target_mod {
         constexpr uint16_t width() const { return (hi - lo) + 1; }
     }; // encoding bits range <LOW, HIGH>, HIGH must be greater than LOW
 
-    // field encoding
+    // encoding
     struct FieldEnc {
         FieldID id;                     // field ID
         std::vector<EncRange> ranges;   // if encoding for a single field is split across multiple ranges
@@ -58,6 +62,10 @@ namespace target_mod {
         int64_t bias = 0;               // offset -> encoded value = operand - bias
         bool imem_wrap = false;         // adjusts encoding based on whether it wraps around memory (to range -size/2 and size/2 - 1), useful for wrapping jumps to prevent out of bounds accesses
     };
+    struct FixedEnc { EncRange range; uint64_t value; };
+    using EncPattern = std::variant<FieldEnc, FixedEnc>;
+
+    struct Slice { uint8_t lo; uint8_t width; };
 
     // map tokens to fields
     struct PatternPunct { std::string punct; };
@@ -67,14 +75,28 @@ namespace target_mod {
     using TokenPattern = std::variant<PatternPunct, PatternKeyword, PatternGroup, PatternValue>;
 
     // conditions: compare one field against a constant or another field to dictate expansion, enum gives comparison type
-    enum class ConditionType { EQ, NE, GT, GE, LT, LE };
-    template <typename T> struct CompConst { ConditionType cond_type; FieldID field_1; T value; };
-    struct CompField { ConditionType cond_type; FieldID field_1; FieldID field_2; };
+    enum class Cmp { EQ, NE, GT, GE, LT, LE };
+    struct CondConst { Cmp op; FieldID field; types_mod::Num value; };  // compare field to constant value
+    struct CondField { Cmp op; FieldID field_a; FieldID field_b; }; // compare two fields together
+    struct CondIsSymbol { FieldID field; bool want; };  // check if symbol (variable/label), want determines if condition evaluates to true or false
+    using Condition = std::variant<CondConst, CondField, CondIsSymbol>;
 
-    using ConditionID = uint16_t;
-    struct Condition {
-        ConditionID id;
-        // type for variant of CompConst and CompField, yet to add cuz my dumbass brain can't figure out the implementation
+    struct UseField { FieldID field; std::optional<Slice> slice; }; // copy what the user wrote (optionally slice some bits)
+    struct UseConstant { types_mod::Num number; };
+    struct UseLocalLabel { uint8_t label_index; };  // address of a spot inside this same expansion
+    using FieldSource = std::variant<UseField, UseConstant, UseLocalLabel>;
+
+    struct FieldAssignment { FieldID target; FieldSource source; };
+
+    struct InstEmit {   // instruction emitted by pseudoinst
+        InstructionID id;
+        std::vector<FieldAssignment> assignments;
+        std::optional<uint8_t> local_label_here;    // defines local label n at this instruction
+    };
+
+    struct PseudoExpansion {
+        std::vector<Condition> conditions;      // all must hold for this expansion, expansion will always happen if empty
+        std::vector<InstEmit> emitted_insts;
     };
 
     // Main Target Field Defs
@@ -90,25 +112,20 @@ namespace target_mod {
     };
 
     // 2) Instructions
-    using InstructionID = uint16_t;
     struct InstructionSpec { 
         InstructionID id;
-        std::vector<TokenPattern> tkn_map;
-        std::vector<FieldEnc> enc_map;
-        uint8_t filler = 0; // filler element, for every unused field bit in an instruction, the next bit of filler will be inserted into that unused bit
+        std::vector<TokenPattern> tkn_pat;
+        std::vector<EncPattern> enc_pat;
     };
 
     // 3) Pseudo-instructions
-    using PseudoInstID = uint16_t;
     struct PseudoInstSpec { 
         PseudoInstID id;
-        std::vector<TokenPattern> tkn_map;
-        std::vector<Condition> cond_list;
-        // type for list of instruction expansions corresponding to condition, either that or a single default expansion that always happens no matter what
+        std::vector<TokenPattern> tkn_pat;
+        std::vector<PseudoExpansion> ps_exp;
     };
 
     // 4) Directives
-    using DirectiveID = uint16_t;
     struct DirectiveSpec { 
         DirectiveID id;
         std::vector<TokenPattern> tkn_map;

@@ -1,8 +1,11 @@
 #pragma once
 
 #include <cstddef>
+#include <cstdint>
 
 namespace types_mod {
+
+    using Num = int64_t;
 
     struct FileLoc {    // file location for debugging
         std::size_t file_id;
