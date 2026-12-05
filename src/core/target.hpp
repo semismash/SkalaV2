@@ -4,9 +4,11 @@
 #include <string>
 #include <string_view>
 #include <typeindex>
+#include <variant>
 #include <vector>
 #include <optional>
 
+#include "directive.hpp"
 #include "token.hpp"
 
 namespace target_mod {
@@ -33,8 +35,10 @@ namespace target_mod {
         4) A DIRECTIVE is a single assembler specific keyword which is used by the assembler to perform a certain action
     */
 
-    // <---------- HELPERS ---------->
+    // <---------- DEFINITIONS ---------->
 
+    using KeywordID = uint16_t;
+    using KwGroupID = uint16_t;
     using FieldID = uint16_t;
 
     // encoding range
@@ -50,20 +54,20 @@ namespace target_mod {
         std::vector<EncRange> ranges;   // if encoding for a single field is split across multiple ranges
         bool is_signed;                 // handles signed encoding
         bool is_pc_relative;            // for labels and shit
+        int64_t pc_base = 1;            // distance counted from this instruction's PC address (acc to location counter)
+        int64_t bias = 0;               // offset -> encoded value = operand - bias
+        bool imem_wrap = false;         // adjusts encoding based on whether it wraps around memory (to range -size/2 and size/2 - 1), useful for wrapping jumps to prevent out of bounds accesses
     };
 
     // map tokens to fields
-    struct TokenFieldMap {
-        FieldID id;
-        std::type_index tkn_type;       // checks only the type, not the contents
-    };
+    struct PatternPunct { std::string punct; };
+    struct PatternKeyword { KeywordID id; };
+    struct PatternGroup { KwGroupID group; FieldID field; };
+    struct PatternValue { FieldID field; };
+    using TokenPattern = std::variant<PatternPunct, PatternKeyword, PatternGroup, PatternValue>;
 
     // conditions: compare one field against a constant or another field to dictate expansion, enum gives comparison type
-    enum class ConditionType {
-        Greater,
-        Equal,
-        Lesser
-    };
+    enum class ConditionType { EQ, NE, GT, GE, LT, LE };
     template <typename T> struct CompConst { ConditionType cond_type; FieldID field_1; T value; };
     struct CompField { ConditionType cond_type; FieldID field_1; FieldID field_2; };
 
@@ -77,12 +81,11 @@ namespace target_mod {
     // --------------------------------------------------------------------------------
 
     // 1) Keywords
-    using KeywordID = uint16_t;
-    using KwGroupID = uint16_t;
     struct KeywordSpec {
         KeywordID id;   // keyword name
         std::optional<std::string_view> prefix; // optional prefix (e.g. @na will be prefix="@" and name="na")
         std::string_view name; // keyword name
+        uint32_t value;
         KwGroupID group_id; // what group it belongs to
     };
 
@@ -90,7 +93,7 @@ namespace target_mod {
     using InstructionID = uint16_t;
     struct InstructionSpec { 
         InstructionID id;
-        std::vector<TokenFieldMap> tkn_map;
+        std::vector<TokenPattern> tkn_map;
         std::vector<FieldEnc> enc_map;
         uint8_t filler = 0; // filler element, for every unused field bit in an instruction, the next bit of filler will be inserted into that unused bit
     };
@@ -99,14 +102,23 @@ namespace target_mod {
     using PseudoInstID = uint16_t;
     struct PseudoInstSpec { 
         PseudoInstID id;
-        std::vector<TokenFieldMap> tkn_map;
+        std::vector<TokenPattern> tkn_map;
         std::vector<Condition> cond_list;
         // type for list of instruction expansions corresponding to condition, either that or a single default expansion that always happens no matter what
     };
 
     // 4) Directives
-    struct DirectiveSpec { };
-    struct MemLayout { };
+    using DirectiveID = uint16_t;
+    struct DirectiveSpec { 
+        DirectiveID id;
+        std::vector<TokenPattern> tkn_map;
+        directive_mod::Directive dir;
+    };
+
+    struct MemLayout { 
+        int8_t inst_width;
+        // complete this
+    };
 
     // --------------------------------------------------------------------------------
 
