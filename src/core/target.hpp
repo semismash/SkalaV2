@@ -101,7 +101,7 @@ namespace target_mod {
         PseudoInstID id;
         std::vector<TokenFieldMap> tkn_map;
         std::vector<Condition> cond_list;
-        // type for list of instruction expansions corresponding to condition, either that or a single default expansio nthat always happens no matter what
+        // type for list of instruction expansions corresponding to condition, either that or a single default expansion that always happens no matter what
     };
 
     // 4) Directives
