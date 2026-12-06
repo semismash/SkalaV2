@@ -3,13 +3,11 @@
 #include <cstdint>
 #include <string>
 #include <string_view>
-#include <typeindex>
 #include <variant>
 #include <vector>
 #include <optional>
 
 #include "directive.hpp"
-#include "token.hpp"
 #include "types.hpp"
 
 namespace target_mod {
@@ -40,17 +38,15 @@ namespace target_mod {
 
     using KeywordID = uint16_t;
     using KwGroupID = uint16_t;
-    using FieldID = uint16_t;
     using InstructionID = uint16_t;
     using PseudoInstID = uint16_t;
     using DirectiveID = uint16_t;
 
-    struct Slice { uint8_t lo; uint8_t width; };
-
-    // matching result types
-    struct SymbolReference { std::string name; std::optional<Slice> slice; };
-    using OperandValue = std::variant<types_mod::Num, SymbolReference>;
-    using MatchedFields = std::vector<std::pair<FieldID, OperandValue>>;
+    using FieldID = types_mod::FieldID;
+    using Slice = types_mod::Slice;
+    using SymbolReference = types_mod::SymbolReference;
+    using OperandValue = types_mod::OperandValue;
+    using MatchedFields = types_mod::MatchedFields;
 
     // encoding range
     struct EncRange {
@@ -77,7 +73,8 @@ namespace target_mod {
     struct PatternKeyword { KeywordID id; };
     struct PatternGroup { KwGroupID group; FieldID field; };
     struct PatternValue { FieldID field; };
-    using TokenPattern = std::variant<PatternPunct, PatternKeyword, PatternGroup, PatternValue>;
+    struct PatternString { FieldID field; };    // string literal
+    using TokenPattern = std::variant<PatternPunct, PatternKeyword, PatternGroup, PatternValue, PatternString>;
 
     // conditions: compare one field against a constant or another field to dictate expansion, enum gives comparison type
     enum class Cmp { EQ, NE, GT, GE, LT, LE };
@@ -129,24 +126,32 @@ namespace target_mod {
     };
 
     // 2) Instructions
-    struct InstructionSpec { 
+    struct InstructionSpec {
         InstructionID id;
         std::vector<TokenPattern> tkn_pat;
         std::vector<EncPattern> enc_pat;
     };
 
     // 3) Pseudo-instructions
-    struct PseudoInstSpec { 
+    struct PseudoInstSpec {
         PseudoInstID id;
         std::vector<TokenPattern> tkn_pat;
         std::vector<PseudoExpansion> ps_exp;
     };
 
     // 4) Directives
-    struct DirectiveSpec { 
+    struct DirectiveSpec {
         DirectiveID id;
-        std::vector<TokenPattern> tkn_map;
-        directive_mod::Directive dir;
+        std::vector<TokenPattern> tkn_pat;
+        directive_mod::Directive dir;   // directive 
+        directive_mod::DirPhase phase;  // whether its frontend or backend
+        std::vector<types_mod::SecType> legal_sections;     // sections that it is allowed in (empty = anywhere)
+    };
+
+    // program rules for directives
+    struct ProgramRules {
+        std::optional<DirectiveID> must_be_first;
+        std::vector<DirectiveID> required_exactly_once;
     };
 
     struct MemLayout {
@@ -164,6 +169,7 @@ namespace target_mod {
         std::vector<InstructionSpec> inst_list;
         std::vector<PseudoInstSpec> ps_list;
         std::vector<DirectiveSpec> dir_list;
+        ProgramRules program_rules;
         MemLayout mem_layout;
     };
 

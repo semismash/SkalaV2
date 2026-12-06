@@ -2,10 +2,19 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <string>
+#include <optional>
+#include <variant>
+#include <vector>
 
 namespace types_mod {
 
     using Num = int64_t;
+    using FieldID = uint16_t;
+    struct Slice { uint8_t lo; uint8_t width; };   // bits [lo, lo + width) of a value
+    struct SymbolReference { std::string name; std::optional<Slice> slice; };
+    using OperandValue = std::variant<Num, SymbolReference, std::string>;   // string added for .ascii/.asciz operands
+    using MatchedFields = std::vector<std::pair<FieldID, OperandValue>>;
 
     struct FileLoc {    // file location for debugging
         std::size_t file_id;
