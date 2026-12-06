@@ -20,7 +20,7 @@ namespace default_directives_mod {
 
     enum DefaultDirective : target_mod::DirectiveID {
         DIR_TEXT = FIRST_DEFAULT_ID, DIR_DATA, DIR_BSS, DIR_RODATA, DIR_SECTION,
-        DIR_EQU, DIR_SET, DIR_MACRO_0, DIR_MACRO_1, DIR_MACRO_2, DIR_MACRO_3, DIR_ENDM,   // DIR_MACRO_n = .macro with n parameters
+        DIR_EQU, DIR_SET, DIR_MACRO, DIR_ENDM,
         DIR_BYTE, DIR_SHORT, DIR_HWORD, DIR_INT, DIR_WORD,
         DIR_ASCII, DIR_ASCIZ, DIR_STRING,
         DIR_SKIP, DIR_SPACE, DIR_ALIGN, DIR_BALIGN

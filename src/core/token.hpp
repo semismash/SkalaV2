@@ -13,9 +13,9 @@ namespace token_mod {
     struct NumLiteralToken { std::size_t val; };
     struct StrLiteralToken { std::string val; };
     struct PunctuatorToken { std::string val; };
-    struct NewLineToken;
-    struct EOFToken;
-    struct UnknownToken;
+    struct NewLineToken { };
+    struct EOFToken { };
+    struct UnknownToken { };
 
     using TokenHolder = std::variant<
         IdentifierToken,

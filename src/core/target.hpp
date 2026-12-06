@@ -111,7 +111,7 @@ namespace target_mod {
         uint16_t padding;       // pad with zeros until the size is a multiple of 'padding' (prevent partial word loading)
         ByteOrder byte_order;   // little or big endian
     };
-    struct SectionBinding { types_mod::SecType section; uint16_t mem_index; };  // mem index is the position of memories in the memblocks list
+    struct SectionBinding { types_mod::SecType section; types_mod::MemIndex mem_index; };  // mem index is the position of memories in the memblocks list
 
     // Main Target Field Defs
     // --------------------------------------------------------------------------------

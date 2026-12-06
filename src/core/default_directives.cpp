@@ -13,7 +13,7 @@ namespace default_directives_mod {
         constexpr KwGroupID GROUP_SECTION_NAME = FIRST_DEFAULT_ID;          // .text .data .bss .rodata, their value is the SecType (so ".section .data" can use them)
         constexpr KwGroupID GROUP_DIRECTIVE_NAME = FIRST_DEFAULT_ID + 1;    // every other directive keyword
 
-        // the token between operands of the default directives that take two or more, change it here for an ISA whose syntax has no commas (empty string = no separator token)
+        // the token between the two operands of .equ, change it here for an ISA whose syntax has no commas (empty string = no separator token)
         const std::string OPERAND_SEPARATOR = ",";
 
         KeywordSpec section_keyword(KeywordID id, std::string_view name, SecType type) {
@@ -81,16 +81,6 @@ namespace default_directives_mod {
             return DirectiveSpec{id, pattern, Directive{DirEqu{"", types_mod::Num{0}}}, DirPhase::Frontend, {}};
         }
 
-        // .macro NAME followed by exactly `param_count` parameter names: ".macro NAME", ".macro NAME a", ".macro NAME a, b" ...
-        DirectiveSpec macro_directive(DirectiveID id, uint8_t param_count) {
-            std::vector<TokenPattern> pattern = {PatternKeyword{KW_MACRO}, PatternValue{dir_fields::NAME}};
-            for (uint8_t i = 0; i < param_count; ++i) {
-                if (i > 0 && !OPERAND_SEPARATOR.empty()) { pattern.push_back(PatternPunct{OPERAND_SEPARATOR}); }
-                pattern.push_back(PatternValue{dir_fields::PARAMS});
-            }
-            return DirectiveSpec{id, pattern, Directive{DirMacro{false, "", {}}}, DirPhase::Frontend, {}};
-        }
-
     }
 
     std::vector<KeywordSpec> default_directive_keywords() {
@@ -138,15 +128,18 @@ namespace default_directives_mod {
             equ_directive(DIR_EQU, KW_EQU),
             equ_directive(DIR_SET, KW_SET),
 
-            // macros take a fixed number of parameters, one directive per count (0 to 3), delete lines here to allow fewer
-            macro_directive(DIR_MACRO_0, 0),
-            macro_directive(DIR_MACRO_1, 1),
-            macro_directive(DIR_MACRO_2, 2),
-            macro_directive(DIR_MACRO_3, 3),
+            // ".macro NAME", macros take no parameters
+            DirectiveSpec{
+                DIR_MACRO,
+                {PatternKeyword{KW_MACRO}, PatternValue{dir_fields::NAME}},
+                Directive{DirMacro{false, ""}},
+                DirPhase::Frontend,
+                {}
+            },
             DirectiveSpec{
                 DIR_ENDM,
                 {PatternKeyword{KW_ENDM}},
-                Directive{DirMacro{true, "", {}}},
+                Directive{DirMacro{true, ""}},
                 DirPhase::Frontend,
                 {}
             },

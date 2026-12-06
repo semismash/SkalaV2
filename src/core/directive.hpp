@@ -3,7 +3,6 @@
 #include <cstdint>
 #include <string>
 #include <variant>
-#include <vector>
 
 #include "types.hpp"
 
@@ -13,7 +12,7 @@ namespace directive_mod {
     // SKALA DEFAULTS
     struct DirSecType { types_mod::SecType sec_type; };    // .text, .data, .bss, .rodata
     struct DirEqu { std::string name; types_mod::OperandValue value; }; // covers both .equ and .set
-    struct DirMacro { bool endm; std::string name; std::vector<std::string> params; }; // start macro (.macro) = 0, end macro (.endm) = 1
+    struct DirMacro { bool endm; std::string name; }; // start macro (.macro) = 0, end macro (.endm) = 1
     struct DirData { uint8_t width_bytes; types_mod::OperandValue value; };   // .byte (1), .short/.hword (2), .int/.word (4), one value per directive
     struct DirReserve { types_mod::OperandValue count; };   // .skip/.space, count is the number of zero bytes
 
@@ -40,7 +39,6 @@ namespace directive_mod {
         constexpr types_mod::FieldID STRING = 0xF001;           // a string literal (.ascii, .asciz)
         constexpr types_mod::FieldID NAME = 0xF002;             // a symbol name being defined (.equ, .macro)
         constexpr types_mod::FieldID SINGLE_VALUE = 0xF003;     // one number/symbol (.byte/.short/.int value, .equ value, .skip count, .align value)
-        constexpr types_mod::FieldID PARAMS = 0xF004;           // a macro parameter name (stored once per parameter, in order)
         constexpr types_mod::FieldID SECTION = 0xF005;          // section kind (value of the section-name keyword)
     }
 
