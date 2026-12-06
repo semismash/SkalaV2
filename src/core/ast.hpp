@@ -1,6 +1,5 @@
 #pragma once
 
-#include <memory>
 #include <vector>
 #include <cstdint>
 #include <variant>
@@ -22,8 +21,9 @@ namespace ast_mod {
     using NodeType = std::variant<RootNode, SectionNode, LabelNode, InstNode, PsInstNode, MacroNode, DirNode, MarkerNode>;
 
     struct ASTNode {
-        NodeLoc loc;
         NodeType type;
+        NodeLoc node_loc;
+        types_mod::FileLoc file_loc;
     };
 
     class AST { std::vector<ASTNode> ast; };

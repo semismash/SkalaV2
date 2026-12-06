@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <string>
 #include <optional>
+#include <utility>
 #include <variant>
 #include <vector>
 
@@ -16,6 +17,7 @@ namespace types_mod {
     using OperandValue = std::variant<Num, SymbolReference, std::string>;   // string added for .ascii/.asciz operands
     using MatchedFields = std::vector<std::pair<FieldID, OperandValue>>;
     using MemIndex = uint16_t;
+    using TableID = std::size_t;
 
     struct FileLoc {    // file location for debugging
         std::size_t file_id;

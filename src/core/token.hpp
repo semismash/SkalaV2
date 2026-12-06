@@ -1,6 +1,8 @@
 #pragma once
 
 #include <cstddef>
+#include <cstdint> // NEW: for the TokenError underlying type
+#include <optional> // NEW: for UnknownToken::character
 #include <string>
 #include <variant>
 
@@ -15,9 +17,15 @@ namespace token_mod {
     struct PunctuatorToken { std::string val; };
     struct NewLineToken { };
     struct EOFToken { };
-    struct UnknownToken { };
 
-    using TokenHolder = std::variant<
+    enum class TokenError : uint8_t { InvalidCharacter, UnterminatedString, BadNumberLiteral };
+    struct UnknownToken {
+        TokenError error;
+        std::optional<char> character; // only set when error == InvalidCharacter, the offending byte
+    };
+
+    using TokenHolder = 
+    std::variant<
         IdentifierToken,
         PrefixedToken, 
         NumLiteralToken, 
@@ -28,7 +36,7 @@ namespace token_mod {
         UnknownToken
     >;
 
-    class Token {
+    struct Token {
         TokenHolder content;
         types_mod::FileLoc loc;
     };

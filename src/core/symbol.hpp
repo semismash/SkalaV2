@@ -14,7 +14,7 @@
 
 namespace symbol_mod {
 
-    using TableID = std::size_t;
+    using TableID = types_mod::TableID;
 
     struct Variable { 
         std::string name;
