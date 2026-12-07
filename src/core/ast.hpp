@@ -3,6 +3,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <optional>
+#include <span>
 #include <variant>
 #include <vector>
 
@@ -32,13 +33,11 @@ namespace ast_mod {
     class AST {
         std::vector<ASTNode> nodes;
     public:
-        AST() { nodes.push_back(ASTNode{RootNode{}, {}, std::nullopt}); }   // the root is always node 0
-
-        NodeLoc add(ASTNode node);                  // appends, returns its position (assert it fits in 32 bits)
-        NodeLoc add_top_level(ASTNode node);        // add() and also appends the position to the root's children
-        ASTNode& get(NodeLoc loc);                  // assert(loc < nodes.size())
-        const ASTNode& get(NodeLoc loc) const;
-        const std::vector<NodeLoc>& top_level() const;   // the root's children, in source order
+        static constexpr NodeLoc ROOT = 0;
+        AST();  // creates the root node at position 0
+        NodeLoc add(NodeType type, types_mod::FileLoc file_loc, NodeLoc parent = ROOT); // append to specific node and return new nodeloc
+        const ASTNode& get(NodeLoc loc) const;  // get node ref from specific nodeloc
+        std::span<const NodeLoc> children(NodeLoc loc) const; // get range of nodelocs to child of AST.
         std::size_t size() const;
     };
 
