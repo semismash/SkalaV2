@@ -27,7 +27,7 @@ namespace ast_mod {
     struct ASTNode {
         NodeType type;
         types_mod::FileLoc file_loc;
-        std::optional<NodeLoc> origin;  // macro call that produced this node, empty for source nodes
+        std::optional<NodeLoc> origin;  // empty only for ROOT
     };
 
     class AST {
