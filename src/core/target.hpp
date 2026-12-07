@@ -36,11 +36,11 @@ namespace target_mod {
 
     // <---------- DEFINITIONS ---------->
 
-    using KeywordID = uint16_t;
-    using KwGroupID = uint16_t;
-    using InstructionID = uint16_t;
-    using PseudoInstID = uint16_t;
-    using DirectiveID = uint16_t;
+    using KeywordID = types_mod::KeywordID;
+    using KwGroupID = types_mod::KwGroupID;
+    using InstructionID = types_mod::InstructionID;
+    using PseudoInstID = types_mod::PseudoInstID;
+    using DirectiveID = types_mod::DirectiveID;
 
     using FieldID = types_mod::FieldID;
     using Slice = types_mod::Slice;

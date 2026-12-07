@@ -16,6 +16,12 @@ namespace types_mod {
     struct SymbolReference { std::string name; std::optional<Slice> slice; };
     using OperandValue = std::variant<Num, SymbolReference, std::string>;   // string added for .ascii/.asciz operands
     using MatchedFields = std::vector<std::pair<FieldID, OperandValue>>;
+
+    using KeywordID = uint16_t;
+    using KwGroupID = uint16_t;
+    using InstructionID = uint16_t;
+    using PseudoInstID = uint16_t;
+    using DirectiveID = uint16_t;
     using MemIndex = uint16_t;
     using TableID = std::size_t;
 
