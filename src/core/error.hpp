@@ -8,41 +8,56 @@
 #include <fstream>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <variant>
 #include <vector>
 
 namespace error_mod {
 
     enum class LexerError {
-
+        UnknownError,
+        IdentifierError,
+        PrefixedError,
+        NumLiteralError,
+        StrLiteralError,
+        PunctuatorError,
     };
 
     enum class ParserError {
-
+        UnknownError,
+        PlaceholderError,
     };
 
     enum class ClassifierError {
-
+        UnknownError,
+        PlaceholderError,
     };
 
     enum class SemanticError {
-
+        UnknownError,
+        PlaceholderError,
     };
 
     enum class ExpanderError {
-
+        UnknownError,
+        PlaceholderError,
     };
 
     enum class LayoutError {
-
+        UnknownError,
+        LinkerError,
+        PlaceholderError,
     };
 
     enum class EncodingError {
-
+        UnknownError,
+        PlaceholderError,
     };
 
     enum class MiscError {
-
+        UnknownError,
+        TargetFileError,
+        PlaceholderError,
     };
 
     using AssemblerError = 
@@ -65,7 +80,8 @@ namespace error_mod {
         static constexpr uint8_t MAX_BWD_FILE_REF_LIMIT = 25;    // same as above, but before the pos
     public:
         Error(AssemblerError err_type, types_mod::FileLoc file_loc);
-        std::string fmt_err(
+        std::string_view fmt_err();
+        std::string fmt_err_msg(
             std::ifstream& src,
             uint8_t max_fwd_ref = MAX_FWD_FILE_REF_LIMIT, 
             uint8_t max_bwd_ref = MAX_BWD_FILE_REF_LIMIT
