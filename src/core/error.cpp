@@ -107,7 +107,7 @@ namespace error_mod {
         size_t tgt_line,
         size_t tgt_col,
         uint8_t max_fwd_ref,
-        uint8_t max_bwd_ref,
+        uint8_t max_bwd_ref
     ) {
 
         if (!src.is_open() || !src.good()) { panic::panic(); return {}; }
