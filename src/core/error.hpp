@@ -80,7 +80,7 @@ namespace error_mod {
         static constexpr uint8_t MAX_BWD_FILE_REF_LIMIT = 25;    // same as above, but before the pos
     public:
         Error(AssemblerError err_type, types_mod::FileLoc file_loc);
-        std::string_view fmt_err();
+        std::string_view fmt_err() const;
         std::string fmt_err_msg(
             std::ifstream& src,
             uint8_t max_fwd_ref = MAX_FWD_FILE_REF_LIMIT, 
