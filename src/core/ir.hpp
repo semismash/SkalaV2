@@ -5,12 +5,15 @@
 
 #include <cstdint>
 #include <utility>
+#include <variant>
 #include <vector>
 
 namespace ir_mod {
 
     struct IRInstruction {
         types_mod::InstructionID inst;  // instruction ID for matching to target
+        // convention: layout has already resolved symbols and applied slices, so every value is a plain number. A pc-relative field
+        // holds the distance (target address - (instruction address + pc_base)), the encoder only applies bias, signedness, range and wrap.
         std::vector<std::pair<types_mod::FieldID, types_mod::Num>> fields;  // list of fields and respective values for encoding
     };
     struct IRData {
@@ -34,6 +37,12 @@ namespace ir_mod {
     };
 
     struct IRBlock { types_mod::MemIndex mem; std::vector<IRItem> items; };   // one per memory block, in address order
-    struct IR { std::vector<IRBlock> blocks; };
+    // MDA specific
+    struct IREntry { uint8_t index; types_mod::MemIndex mem; uint64_t addr; };  // entry points recorded by backend directives (.entry0/.entry1/.entry2 on MDA), address within the memory block of the section they were in
+
+    struct IR {
+        std::vector<IRBlock> blocks;
+        std::vector<IREntry> entries;
+    };
 
 }

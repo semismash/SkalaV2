@@ -15,12 +15,13 @@
 #include <print>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <variant>
 
 namespace error_mod {
 
-    Error::Error(AssemblerError err_type, types_mod::FileLoc file_loc) :
-        err_type(err_type) , file_loc(file_loc) { }
+    Error::Error(AssemblerError err_type, std::optional<types_mod::FileLoc> file_loc, std::string detail) :
+        err_type(err_type) , file_loc(file_loc), detail(std::move(detail)) { }
 
     std::string_view Error::fmt_err() const {
         return std::visit(overload{
@@ -103,36 +104,46 @@ namespace error_mod {
         }, err_type);
     }
 
-    // helper for below function
-    std::optional<std::pair<std::string_view, size_t>> get_line_ref(   // return both string view ref and starting position
-        std::ifstream& src,
-        std::string& line_buf,
-        size_t tgt_line,
-        size_t tgt_col,
-        uint8_t max_fwd_ref,
-        uint8_t max_bwd_ref
-    ) {
+    namespace {
 
-        if (!src.is_open() || !src.good()) { panic::panic(); return {}; }
-        src.clear();
-        src.seekg(0);
-        size_t cur_line = 1;
+        struct LineRef {
+            std::string_view text;      // the part of the line that is displayed
+            size_t arrow_offset;        // where the ^ goes inside that text
+        };
 
-        while (std::getline(src, line_buf)) {
-            if (cur_line == tgt_line) {
-                if (tgt_col > line_buf.length()) { return std::nullopt; }
-                size_t start = (tgt_col > max_bwd_ref) ? (tgt_col - max_bwd_ref) : 0;
-                size_t end = std::min(line_buf.length(), tgt_col + max_fwd_ref + 1);
-                return std::make_pair(std::string_view(line_buf).substr(start, end - start), start);
+        std::optional<LineRef> get_line_ref(
+            std::ifstream& src,
+            std::string& line_buf,
+            size_t tgt_line,
+            size_t tgt_col,
+            uint8_t max_fwd_ref,
+            uint8_t max_bwd_ref
+        ) {
+            if (!src.is_open()) { panic::panic("source file is not open"); }
+            src.clear();
+            src.seekg(0);
+            size_t cur_line = 1;
+
+            while (std::getline(src, line_buf)) {
+                if (cur_line == tgt_line) {
+                    if (!line_buf.empty() && line_buf.back() == '\r') { line_buf.pop_back(); }
+                    if (tgt_col == 0 || tgt_col > line_buf.length() + 1) { return std::nullopt; }
+                    const size_t col0 = tgt_col - 1;
+                    const size_t start = (col0 > max_bwd_ref) ? (col0 - max_bwd_ref) : 0;
+                    const size_t end = std::min(line_buf.length(), col0 + max_fwd_ref + 1);
+                    return LineRef{std::string_view(line_buf).substr(start, end - start), col0 - start};
+                }
+                cur_line++;
             }
-            cur_line++;
+
+            return std::nullopt;
         }
 
-        return std::nullopt;
     }
 
     void Error::fmt_err_msg(std::string& out, std::ifstream& src, uint8_t max_fwd_ref, uint8_t max_bwd_ref) const {
         out = std::format("ERROR: {}\n|\n", fmt_err()); // print prelimilary error lines
+        if (!detail.empty()) { std::format_to(std::back_inserter(out), "| {}\n|\n", detail); }
 
         if (file_loc.has_value()) {
             std::string line_buf;
@@ -141,9 +152,9 @@ namespace error_mod {
             auto ref_unpacked = get_line_ref(src, line_buf, tgt_line, tgt_col, max_fwd_ref, max_bwd_ref);
             if (ref_unpacked.has_value()) {
                 std::format_to(std::back_inserter(out), "--> src-file.s:{}:{}\n", tgt_line, tgt_col); // replace src-file.s with file name (and match from file list once multi-file handling is added)
-                std::string_view line_ref = ref_unpacked->first;
+                std::string_view line_ref = ref_unpacked->text;
                 std::format_to(std::back_inserter(out), "| {}\n", line_ref);
-                size_t indent = ref_unpacked->second;    // for arrow alignment
+                size_t indent = ref_unpacked->arrow_offset;    // for arrow alignment
                 std::format_to(std::back_inserter(out), "| {:<{}}{}", "", indent, "^\n"); // aligned arrow head
                 std::format_to(std::back_inserter(out), "| {:<{}}{}", "", indent, "| HERE\n|\n"); // aligned marker + one line pretty printer padding :P
             }
@@ -153,6 +164,10 @@ namespace error_mod {
 
     ErrorLog::ErrorLog(std::ifstream& src_file) :
         src_file(src_file) { }
+
+    void ErrorLog::add(Error err) { log.push_back(std::move(err)); }
+    bool ErrorLog::has_errors() const { return !log.empty(); }
+    size_t ErrorLog::count() const { return log.size(); }
 
     bool ErrorLog::create_new_log_file() {
         std::ofstream file(LOG_FILE_NAME, std::ios::out | std::ios::trunc);
@@ -169,7 +184,7 @@ namespace error_mod {
         const Error& err = log[pos];
         std::string err_msg;
         err.fmt_err_msg(err_msg, src_file);
-        print("{}", err_msg);
+        std::print("{}", err_msg);
     }
 
     void ErrorLog::print_errs() const {
