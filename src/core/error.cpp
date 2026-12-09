@@ -20,7 +20,7 @@
 namespace error_mod {
 
     Error::Error(AssemblerError err_type, types_mod::FileLoc file_loc) :
-    err_type(err_type) , file_loc(file_loc) { }
+        err_type(err_type) , file_loc(file_loc) { }
 
     std::string_view Error::fmt_err() const {
         return std::visit(overload{
@@ -131,8 +131,8 @@ namespace error_mod {
         return std::nullopt;
     }
 
-    std::string Error::fmt_err_msg(std::ifstream& src, uint8_t max_fwd_ref, uint8_t max_bwd_ref) const {
-        std::string out = std::format("ERROR: {}\n|\n", fmt_err()); // print prelimilary error lines
+    void Error::fmt_err_msg(std::string& out, std::ifstream& src, uint8_t max_fwd_ref, uint8_t max_bwd_ref) const {
+        out = std::format("ERROR: {}\n|\n", fmt_err()); // print prelimilary error lines
 
         if (file_loc.has_value()) {
             std::string line_buf;
@@ -145,24 +145,54 @@ namespace error_mod {
                 std::format_to(std::back_inserter(out), "| {}\n", line_ref);
                 size_t indent = ref_unpacked->second;    // for arrow alignment
                 std::format_to(std::back_inserter(out), "| {:<{}}{}", "", indent, "^\n"); // aligned arrow head
-                std::format_to(std::back_inserter(out), "| {:<{}}{}", "", indent, "| HERE\n"); // aligned marker
+                std::format_to(std::back_inserter(out), "| {:<{}}{}", "", indent, "| HERE\n|\n"); // aligned marker + one line pretty printer padding :P
             }
         }
 
-        return out;
+    }
 
+    ErrorLog::ErrorLog(std::ifstream& src_file) :
+        src_file(src_file) { }
+
+    bool ErrorLog::create_new_log_file() {
+        std::ofstream file(LOG_FILE_NAME, std::ios::out | std::ios::trunc);
+        if (!file.is_open()) {
+            log_file = std::nullopt;
+            return false;
+        }
+        log_file.emplace(std::move(file));
+        return true;
     }
 
     void ErrorLog::print_err_at_pos(size_t pos) const {
-        
+        if (pos >= log.size()) { return; }
+        const Error& err = log[pos];
+        std::string err_msg;
+        err.fmt_err_msg(err_msg, src_file);
+        print("{}", err_msg);
     }
 
     void ErrorLog::print_errs() const {
-
+        if (log.size() == 0) { return; }
+        std::string err_msg;
+        err_msg.reserve(ERR_MSG_RESERVE_LENGTH);
+        for (const Error& err : log) {
+            err_msg.clear();
+            err.fmt_err_msg(err_msg, src_file);
+            std::print("{}", err_msg);
+        }
     }
 
-    void ErrorLog::write_errs_to_log(std::ofstream& dest) const {
-        
+    void ErrorLog::write_errs_to_log() {
+        if (!log_file.has_value() || !log_file->is_open()) { return; }
+        std::string err_msg;
+        err_msg.reserve(ERR_MSG_RESERVE_LENGTH);
+        for (const Error& err : log) {
+            err_msg.clear();
+            err.fmt_err_msg(err_msg, src_file);
+            log_file->write(err_msg.data(), err_msg.size());
+        }
+        log_file->flush();
     }
 
 }

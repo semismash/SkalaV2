@@ -81,7 +81,8 @@ namespace error_mod {
     public:
         Error(AssemblerError err_type, types_mod::FileLoc file_loc);
         std::string_view fmt_err() const;
-        std::string fmt_err_msg(
+        void fmt_err_msg(
+            std::string& out,
             std::ifstream& src,
             uint8_t max_fwd_ref = MAX_FWD_FILE_REF_LIMIT, 
             uint8_t max_bwd_ref = MAX_BWD_FILE_REF_LIMIT
@@ -90,12 +91,17 @@ namespace error_mod {
 
     class ErrorLog {
     private:
-        std::vector<Error> error_log;
+        std::vector<Error> log;
+        std::ifstream& src_file;
+        std::optional<std::ofstream> log_file;  // might change it to a reference later, passed by assembler.cpp
+        size_t ERR_MSG_RESERVE_LENGTH = 512;
+        static constexpr std::string LOG_FILE_NAME = "log.txt";
     public:
-        ErrorLog() = default;
+        ErrorLog(std::ifstream& src_file);
+        bool create_new_log_file();
         void print_err_at_pos(size_t pos) const;
         void print_errs() const;
-        void write_errs_to_log(std::ofstream& dest) const;
+        void write_errs_to_log();
     };
 
 }
